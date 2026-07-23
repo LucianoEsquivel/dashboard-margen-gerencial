@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Ejecutivo - Análisis de Margen</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ==========================================
+         PANTALLA 1: SELECCIÓN DE MARCA
+         ========================================== -->
+    <div id="pantalla-seleccion" class="pantalla activa">
+        <div class="contenedor-centrado">
+            <h1>Bienvenido</h1>
+            <p>Seleccione la marca que desea analizar:</p>
+            
+            <div class="formulario-inicio">
+                <select id="selector-marca-inicio" class="select-ejecutivo select-grande">
+                    <option value="" disabled selected>Seleccione una marca...</option>
+                    <option value="Volkswagen">Volkswagen</option>
+                    <option value="Ford">Ford</option>
+                </select>
+                <button id="btn-ingresar" class="btn-primario" disabled>Ingresar al Panel</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==========================================
+         PANTALLA 2: DASHBOARD PRINCIPAL
+         ========================================== -->
+    <div id="pantalla-dashboard" class="pantalla oculta">
+        
+        <header class="header-dashboard">
+            <div class="header-izq">
+                <h2 id="titulo-marca-actual">Marca</h2>
+                <select id="selector-marca-rapido" class="select-ejecutivo">
+                    <option value="Volkswagen">Volkswagen</option>
+                    <option value="Ford">Ford</option>
+                </select>
+            </div>
+            
+            <div class="header-der">
+                <input type="month" id="selector-mes" class="input-fecha">
+                <button id="btn-abrir-simulador" class="btn-accion">🧮 Abrir Simulador</button>
+            </div>
+        </header>
+
+        <main class="contenedor-principal">
+            <section class="seccion-kpis">
+                <div class="card-kpi">
+                    <h3>Margen Actual</h3>
+                    <p class="valor-grande" id="kpi-margen-actual">0.00%</p>
+                    <p class="subtexto">Objetivo: <span id="kpi-margen-objetivo">0.00%</span></p>
+                </div>
+                <div class="card-kpi">
+                    <h3>Ganancia Acumulada</h3>
+                    <p class="valor-grande" id="kpi-ganancia-acumulada">$ 0</p>
+                    <p class="subtexto">Objetivo: <span id="kpi-ganancia-objetivo">$ 0</span></p>
+                </div>
+                <div class="card-kpi destaque-brecha">
+                    <h3>Faltante (Brecha)</h3>
+                    <p class="valor-grande" id="kpi-brecha">$ 0</p>
+                    <p class="subtexto">Para alcanzar la meta de ganancia</p>
+                </div>
+            </section>
+
+            <section class="seccion-recomendacion">
+                <div class="cabecera-seccion">
+                    <h3>🎯 Mix Sugerido de Ventas</h3>
+                    <p>Unidades recomendadas para cubrir la brecha respetando la rotación histórica.</p>
+                </div>
+                <div class="contenedor-mix" id="contenedor-recomendaciones"></div>
+            </section>
+
+            <section class="seccion-desglose">
+                <h3>📊 Rendimiento por Modelo</h3>
+                <div class="tabla-responsive">
+                    <table id="tabla-familias" class="tabla-ejecutiva">
+                        <thead>
+                            <tr>
+                                <th>Modelo</th>
+                                <th>Volumen (Unid.)</th>
+                                <th>Ingreso Total</th>
+                                <th>Ganancia Bruta</th>
+                                <th>Margen (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-familias"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         PANTALLA 3: SIMULADOR DE IMPACTO (FULL SCREEN)
+         ========================================== -->
+    <div id="pantalla-simulador" class="pantalla oculta">
+        
+        <header class="header-dashboard header-simulador">
+            <div class="header-izq">
+                <h2>Simulador de Operaciones</h2>
+                <span class="subtexto-header" id="simulador-marca-label">Marca</span>
+            </div>
+            <div class="header-der">
+                <button id="btn-volver-dashboard" class="btn-secundario">← Volver al Dashboard</button>
+            </div>
+        </header>
+
+        <main class="contenedor-principal dos-columnas">
+            <!-- Columna Izquierda: Controles -->
+            <div class="panel-controles">
+                <div class="cabecera-seccion">
+                    <h3>Configuración de Venta</h3>
+                    <p>Todos los valores a continuación son <strong>por unidad</strong>.</p>
+                </div>
+
+                <div class="grupo-input">
+                    <label for="sim-vehiculo">1. Seleccione Vehículo (Modelo - Versión):</label>
+                    <select id="sim-vehiculo" class="select-ejecutivo select-full">
+                        <option value="" disabled selected>Cargando vehículos...</option>
+                    </select>
+                </div>
+
+                <div class="dos-columnas-internas">
+                    <div class="grupo-input">
+                        <label for="sim-cantidad">Cantidad (Unidades):</label>
+                        <input type="number" id="sim-cantidad" value="1" min="1" step="1">
+                    </div>
+                </div>
+
+                <hr class="separador">
+                <h4>Detalle de Ingresos</h4>
+
+                <div class="dos-columnas-internas">
+                    <div class="grupo-input">
+                        <label for="sim-precio-lista">Precio de Lista (Con IVA $):</label>
+                        <input type="number" id="sim-precio-lista" placeholder="0">
+                    </div>
+                    <div class="grupo-input">
+                        <label for="sim-iva">Tasa de IVA (%):</label>
+                        <select id="sim-iva" class="select-ejecutivo">
+                            <option value="21">21.0% (Autos)</option>
+                            <option value="10.5">10.5% (Pickups/Comerc.)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grupo-input caja-destacada">
+                    <label for="sim-facturado">Valor Facturado Base (Precio sin IVA $):</label>
+                    <input type="number" id="sim-facturado" placeholder="0">
+                    <small>✓ Calculado deduciendo el IVA. Puede editarlo si hace descuentos.</small>
+                </div>
+
+                <div class="dos-columnas-internas">
+                    <div class="grupo-input">
+                        <label for="sim-mc">MC :</label>
+                        <input type="number" id="sim-mc" placeholder="0">
+                    </div>
+                    <div class="grupo-input">
+                        <label for="sim-otros-ingresos">Otros Ingresos ($):</label>
+                        <input type="number" id="sim-otros-ingresos" placeholder="0">
+                    </div>
+                </div>
+
+                <hr class="separador">
+                <h4>Detalle de Costos</h4>
+
+                <div class="grupo-input">
+                    <label for="sim-costo">Costo de la Unidad s/IVA ($):</label>
+                    <input type="number" id="sim-costo" placeholder="0">
+                </div>
+
+                <div class="dos-columnas-internas">
+                    <div class="grupo-input">
+                        <label for="sim-incentivo">Incentivo Fábrica ($):</label>
+                        <input type="number" id="sim-incentivo" placeholder="0">
+                    </div>
+                    <div class="grupo-input">
+                        <label for="sim-bono">Bono Patentamiento ($):</label>
+                        <input type="number" id="sim-bono" placeholder="0">
+                    </div>
+                </div>
+
+                <div class="grupo-input">
+                    <label for="sim-otros-costos">Otros Costos ($):</label>
+                    <input type="number" id="sim-otros-costos" placeholder="0">
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Resultados en vivo -->
+            <div class="panel-resultados">
+                <div class="cabecera-seccion">
+                    <h3>Proyección de Impacto</h3>
+                    <p>Resultados calculados en tiempo real.</p>
+                </div>
+
+                <div class="res-card estado-actual">
+                    <h4>Estado Actual (Antes de la venta)</h4>
+                    <div class="res-fila">
+                        <span>Margen Mes Acumulado:</span>
+                        <strong id="res-margen-actual">0.00%</strong>
+                    </div>
+                </div>
+
+                <div class="res-card estado-operacion">
+                    <h4>Rendimiento de esta Venta</h4>
+                    <div class="res-fila">
+                        <span>Margen de la operación:</span>
+                        <strong id="res-margen-operacion">0.00%</strong>
+                    </div>
+                    <div class="res-fila">
+                        <span>Ganancia bruta que aporta:</span>
+                        <strong id="res-ganancia-operacion">$ 0</strong>
+                    </div>
+                </div>
+
+                <div class="res-card estado-proyectado">
+                    <h4>Estado Proyectado (Después de la venta)</h4>
+                    <div class="res-fila">
+                        <span>Nuevo Margen del Mes:</span>
+                        <strong id="res-margen-proyectado" class="valor-destacado">0.00%</strong>
+                    </div>
+                    <div class="res-fila impacto-box" id="caja-impacto">
+                        <span>Impacto en la rentabilidad:</span>
+                        <strong id="res-impacto">0.00 pts</strong>
+                    </div>
+                </div>
+
+                <!-- EL ASISTENTE EXTRAÍDO DEL EXCEL -->
+                <div class="res-card estado-sugerido">
+                    <h4>Asistente de Cierre</h4>
+                    <p class="subtexto-card">Para sostener el objetivo del mes (<span id="obj-meta-display">8.00%</span>), esta operación requiere al menos:</p>
+                    <div class="res-fila">
+                        <span>Ingreso Mínimo s/IVA (Facturado + MC):</span>
+                        <strong id="res-ingreso-minimo">$ 0</strong>
+                    </div>
+                    <div class="res-fila">
+                        <span>MC Mínimo (Si no cambia el facturado):</span>
+                        <strong id="res-mc-requerido">$ 0</strong>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
