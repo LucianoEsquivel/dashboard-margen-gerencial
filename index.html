@@ -60,11 +60,6 @@
                     <p class="valor-grande" id="kpi-ganancia-acumulada">$ 0</p>
                     <p class="subtexto">Objetivo: <span id="kpi-ganancia-objetivo">$ 0</span></p>
                 </div>
-                <div class="card-kpi destaque-brecha">
-                    <h3>Faltante (Brecha)</h3>
-                    <p class="valor-grande" id="kpi-brecha">$ 0</p>
-                    <p class="subtexto">Para alcanzar la meta de ganancia</p>
-                </div>
             </section>
 
             <section class="seccion-recomendacion">
@@ -118,11 +113,19 @@
                     <p>Todos los valores a continuación son <strong>por unidad</strong>.</p>
                 </div>
 
-                <div class="grupo-input">
-                    <label for="sim-vehiculo">1. Seleccione Vehículo (Modelo - Versión):</label>
-                    <select id="sim-vehiculo" class="select-ejecutivo select-full">
-                        <option value="" disabled selected>Cargando vehículos...</option>
-                    </select>
+                <div class="dos-columnas-internas">
+                    <div class="grupo-input">
+                        <label for="sim-modelo">1. Modelo:</label>
+                        <select id="sim-modelo" class="select-ejecutivo select-full">
+                            <option value="" disabled selected>Seleccione...</option>
+                        </select>
+                    </div>
+                    <div class="grupo-input">
+                        <label for="sim-version">2. Versión:</label>
+                        <select id="sim-version" class="select-ejecutivo select-full" disabled>
+                            <option value="" disabled selected>Seleccione modelo primero...</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="dos-columnas-internas">

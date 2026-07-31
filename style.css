@@ -94,3 +94,6 @@ body { background-color: var(--color-fondo); color: var(--color-primario); line-
     .header-dashboard { flex-direction: column; gap: 15px; align-items: flex-start; }
     .header-der { width: 100%; justify-content: space-between; }
 }
+
+.mix-info { display: flex; flex-direction: column; }
+.modelo-detalle { font-size: 0.8rem; color: #64748b; font-weight: normal; }
