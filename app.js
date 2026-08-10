@@ -7,8 +7,8 @@ const State = {
     ventas: [],
     vehiculosDb: [],
     marcaActual: 'Volkswagen',
-    mesActual: '2026-07', 
-    objetivoGananciaMes: 40000000, 
+    mesActual: '2026-07',
+    objetivoGananciaMes: 40000000,
     objetivoMargenMes: 8.0
 };
 
