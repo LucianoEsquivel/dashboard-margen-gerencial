@@ -1,89 +1,123 @@
 /* ==========================================
    1. ESTADO GLOBAL Y API
    ========================================== */
-const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbzJjzeuNh_Z535PJP4_VvEQysI5i62rp6INbrA4ZSIHEi3LyV9JDf3DNcQVeUcUFk06sA/exec";
+const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbyofh0L0mdxOGrq4oGtgwoWoEUhpzqTj7vXdiREVqLKt_0pIm6CEtNF5vxfSZ0UdDxODg/exec";
 
 const State = {
     ventas: [],
     vehiculosDb: [],
     marcaActual: 'Volkswagen',
     mesActual: '2026-07',
-    objetivoGananciaMes: 40000000,
     objetivoMargenMes: 8.0
 };
 
 /* ==========================================
-   2. DATOS (MOCK VENTAS & FETCH DB)
+   2. HERRAMIENTAS DE FORMATO (MONEDA)
    ========================================== */
-const mockVentas = [
-    { fecha: '2026-07-17', marca: 'Volkswagen', modelo: 'Taos', valorFacturado: 57900000, mcNoFacturado: 1300000, costoUnidad: 57000000, incentivoFabrica: 2500000, bonoPatentamiento: 500000, otrosIngresos: 0, otrosCostos: 150000 },
-    { fecha: '2026-07-17', marca: 'Ford', modelo: 'Ranger', valorFacturado: 61000000, mcNoFacturado: 0, costoUnidad: 59000000, incentivoFabrica: 1500000, bonoPatentamiento: 200000, otrosIngresos: 0, otrosCostos: 125000 },
-    { fecha: '2026-07-18', marca: 'Ford', modelo: 'Territory', valorFacturado: 45000000, mcNoFacturado: 500000, costoUnidad: 43000000, incentivoFabrica: 1000000, bonoPatentamiento: 100000, otrosIngresos: 0, otrosCostos: 100000 },
-    { fecha: '2026-07-19', marca: 'Volkswagen', modelo: 'Amarok', valorFacturado: 65000000, mcNoFacturado: 0, costoUnidad: 61000000, incentivoFabrica: 2000000, bonoPatentamiento: 300000, otrosIngresos: 0, otrosCostos: 200000 },
-    { fecha: '2026-07-20', marca: 'Ford', modelo: 'Ranger', valorFacturado: 62000000, mcNoFacturado: 0, costoUnidad: 59500000, incentivoFabrica: 1500000, bonoPatentamiento: 200000, otrosIngresos: 0, otrosCostos: 125000 }
-];
+const formatoMoneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
+function deMonedaANumero(str) {
+    if (typeof str === 'number') return str;
+    return Number(String(str).replace(/\D/g, '')) || 0;
+}
+
+function formatearInputMoneda(e) {
+    let valor = String(e.target.value).replace(/\D/g, '');
+    if (valor === '') { e.target.value = ''; return; }
+    e.target.value = '$ ' + new Intl.NumberFormat('es-AR').format(valor);
+}
+
+function setInputMoneda(id, numero) {
+    const el = document.getElementById(id);
+    if (!numero || numero === 0) { el.value = ''; } 
+    else { el.value = '$ ' + new Intl.NumberFormat('es-AR').format(Math.round(numero)); }
+}
+
+/* ==========================================
+   3. BASE DE DATOS EN VIVO (APPS SCRIPT)
+   ========================================== */
 async function cargarBaseDeDatos() {
     try {
         const respuesta = await fetch(URL_GOOGLE_SCRIPT);
         const datosJson = await respuesta.json(); 
         
-        const vehiculosFormateados = [];
-        
-        datosJson.forEach(item => {
-            const id = String(item['ID'] || '').trim();
-            if (!id) return; 
-            
-            const marca = String(item['Marca'] || '').trim();
-            const modelo = String(item['Modelo'] || '').trim();
-            const version = String(item['Version'] || '').trim();
-            
-            const limpiarNumero = (val) => {
-                if (typeof val === 'number') return val;
-                return Number(String(val).replace(/[^0-9,-]+/g, '').replace(',', '.')) || 0;
-            };
-            
-            const ivaDecimal = limpiarNumero(item['IVA']);
-            const ivaPct = ivaDecimal < 1 && ivaDecimal > 0 ? ivaDecimal * 100 : (ivaDecimal || 21); 
-            
-            let precioBase = limpiarNumero(item['Valor facturado']);
-            let costoBase = limpiarNumero(item['Costo unidad']);
-            const incentivo = limpiarNumero(item['Incentivo fábrica']);
-            
-            // Tratamiento inteligente de Impuestos (VW neto vs Ford Bruto)
-            if (marca.toUpperCase() === 'FORD') {
-                precioBase = precioBase / (1 + (ivaPct / 100));
-                costoBase = costoBase / (1 + (ivaPct / 100));
-            }
+        const limpiarNumero = (val) => {
+            if (typeof val === 'number') return val;
+            return Number(String(val).replace(/[^0-9,-]+/g, '').replace(',', '.')) || 0;
+        };
 
-            vehiculosFormateados.push({
-                id: id,
-                marca: marca,
-                modelo: modelo,
-                version: version,
-                precioLista: precioBase, // Se guarda neto en el motor interno
-                iva: ivaPct,
-                costoEstimado: costoBase, // Se guarda neto en el motor interno
-                incentivo: incentivo,
-                bono: 0,
-                mc: 0 
+        const vehiculosFormateados = [];
+        if (datosJson.vehiculos) {
+            datosJson.vehiculos.forEach(item => {
+                const id = String(item['ID'] || '').trim();
+                if (!id) return; 
+                
+                const marca = String(item['Marca'] || '').trim();
+                const ivaDecimal = limpiarNumero(item['IVA']);
+                const ivaPct = ivaDecimal < 1 && ivaDecimal > 0 ? ivaDecimal * 100 : (ivaDecimal || 21); 
+                
+                let precioBase = limpiarNumero(item['Valor facturado']);
+                let costoBase = limpiarNumero(item['Costo unidad']);
+                const incentivo = limpiarNumero(item['Incentivo fábrica']);
+                
+                if (marca.toUpperCase() === 'FORD') {
+                    precioBase = precioBase / (1 + (ivaPct / 100));
+                    costoBase = costoBase / (1 + (ivaPct / 100));
+                }
+
+                vehiculosFormateados.push({
+                    id: id, marca: marca, modelo: String(item['Modelo'] || '').trim(),
+                    version: String(item['Version'] || '').trim(), precioLista: precioBase, 
+                    iva: ivaPct, costoEstimado: costoBase, incentivo: incentivo, bono: 0, mc: 0 
+                });
             });
-        });
-        
-        State.vehiculosDb = vehiculosFormateados;
-        console.log("¡Base de datos conectada en vivo!", State.vehiculosDb);
+            State.vehiculosDb = vehiculosFormateados;
+        }
+
+        const ventasFormateadas = [];
+        if (datosJson.ventas) {
+            datosJson.ventas.forEach(item => {
+                const fecha = String(item['Fecha'] || '').trim();
+                if (!fecha || fecha === 'NaT') return;
+                
+                const marca = String(item['Marca'] || '').trim();
+                const ivaDecimal = limpiarNumero(item['IVA'] || 21); 
+                const ivaPct = ivaDecimal < 1 && ivaDecimal > 0 ? ivaDecimal * 100 : ivaDecimal; 
+                
+                // Leemos las columnas con los nombres nuevos actualizados
+                let valorFacturado = limpiarNumero(item['precio venta']);
+                let costoUnidad = limpiarNumero(item['Costo unidad']);
+                
+                // Limpieza de IVA rigurosa
+                valorFacturado = valorFacturado / (1 + (ivaPct / 100));
+                
+                if (marca.toUpperCase() === 'FORD') {
+                    costoUnidad = costoUnidad / (1 + (ivaPct / 100));
+                }
+
+                ventasFormateadas.push({
+                    fecha: fecha, marca: marca, modelo: String(item['Modelo'] || '').trim(),
+                    valorFacturado: valorFacturado,
+                    mcNoFacturado: limpiarNumero(item['MC no facturado ($)']),
+                    costoUnidad: costoUnidad,
+                    incentivoFabrica: limpiarNumero(item['Incentivo fábrica ($)']),
+                    bonoPatentamiento: limpiarNumero(item['Bono patentamiento ($)']),
+                    otrosIngresos: limpiarNumero(item['Otros ingresos ($)']),
+                    otrosCostos: limpiarNumero(item['Otros costos ($)'])
+                });
+            });
+            State.ventas = ventasFormateadas;
+        }
         
     } catch (error) {
-        console.error("Error al cargar la base de datos:", error);
+        console.error("Error al cargar la BD:", error);
         alert("Hubo un error al conectar con Google Sheets.");
     }
 }
 
 /* ==========================================
-   3. FUNCIONES CORE DE CÁLCULO
+   4. FUNCIONES CORE DE CÁLCULO
    ========================================== */
-const formatoMoneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
-
 function calcularOperacion(v) {
     const ingresoBase = (v.valorFacturado || 0) + (v.mcNoFacturado || 0);
     const beneficiosExtra = (v.incentivoFabrica || 0) + (v.bonoPatentamiento || 0) + (v.otrosIngresos || 0);
@@ -120,17 +154,29 @@ function calcularDesgloseModelos(ventas) {
     ventas.forEach(v => {
         const calc = calcularOperacion(v);
         if (!modelos[v.modelo]) { 
-            modelos[v.modelo] = { unidades: 0, ingresoTotal: 0, gananciaTotal: 0 }; 
+            modelos[v.modelo] = { unidades: 0, ingresoTotal: 0, gananciaTotal: 0, ventasIndividuales: [] }; 
         }
         modelos[v.modelo].unidades += 1;
         modelos[v.modelo].ingresoTotal += calc.ingresoBase;
         modelos[v.modelo].gananciaTotal += calc.gananciaBruta;
+        
+        // Guardamos el detalle de la venta individual
+        modelos[v.modelo].ventasIndividuales.push({
+            fecha: v.fecha,
+            ingreso: calc.ingresoBase,
+            ganancia: calc.gananciaBruta,
+            margen: calc.margenPct
+        });
+        
         totalUnidades += 1;
     });
     
     const resultado = [];
     for (const nombre in modelos) {
         const m = modelos[nombre];
+        // Ordenamos las ventas individuales por fecha de más antigua a más reciente
+        m.ventasIndividuales.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+        
         resultado.push({
             nombre: nombre, 
             unidades: m.unidades, 
@@ -138,14 +184,15 @@ function calcularDesgloseModelos(ventas) {
             ingresoTotal: m.ingresoTotal, 
             gananciaTotal: m.gananciaTotal, 
             gananciaPromedioUnidad: m.gananciaTotal / m.unidades,
-            margenPct: m.ingresoTotal > 0 ? (m.gananciaTotal / m.ingresoTotal) * 100 : 0
+            margenPct: m.ingresoTotal > 0 ? (m.gananciaTotal / m.ingresoTotal) * 100 : 0,
+            ventasIndividuales: m.ventasIndividuales
         });
     }
     return resultado.sort((a, b) => b.gananciaTotal - a.gananciaTotal);
 }
 
 /* ==========================================
-   4. RENDERIZADO DEL DASHBOARD
+   5. RENDERIZADO DEL DASHBOARD
    ========================================== */
 function actualizarDashboard() {
     const ventasFiltradas = obtenerVentasFiltradas();
@@ -154,54 +201,139 @@ function actualizarDashboard() {
     document.getElementById('kpi-margen-actual').innerText = totales.margenPct.toFixed(2) + '%';
     document.getElementById('kpi-margen-objetivo').innerText = State.objetivoMargenMes.toFixed(2) + '%';
     document.getElementById('kpi-ganancia-acumulada').innerText = formatoMoneda.format(totales.gananciaTotal);
-    document.getElementById('kpi-ganancia-objetivo').innerText = formatoMoneda.format(State.objetivoGananciaMes);
-    
     document.getElementById('kpi-margen-actual').style.color = totales.margenPct >= State.objetivoMargenMes ? 'var(--color-exito)' : 'var(--color-primario)';
-
-    const brecha = State.objetivoGananciaMes - totales.gananciaTotal;
     
     const desglose = calcularDesgloseModelos(ventasFiltradas);
     const tbody = document.getElementById('tbody-familias');
     tbody.innerHTML = '';
     
-    desglose.forEach(m => {
+    desglose.forEach((m, index) => {
+        const hasMultiple = m.unidades > 1;
         const tr = document.createElement('tr');
+        if (hasMultiple) tr.className = 'fila-modelo';
+        
         tr.innerHTML = `
-            <td><strong>${m.nombre}</strong></td>
+            <td>
+                ${hasMultiple ? `<span class="icono-desplegar" id="icono-${index}">▶</span>` : `<span style="width:25px; display:inline-block"></span>`}
+                <strong>${m.nombre}</strong>
+            </td>
             <td>${m.unidades}</td>
             <td>${formatoMoneda.format(m.ingresoTotal)}</td>
             <td>${formatoMoneda.format(m.gananciaTotal)}</td>
             <td><strong>${m.margenPct.toFixed(2)}%</strong></td>
         `;
         tbody.appendChild(tr);
+        
+        // Si hay más de 1 unidad, creamos la fila invisible con el detalle
+        if (hasMultiple) {
+            const trDetalle = document.createElement('tr');
+            trDetalle.className = 'fila-detalle oculta';
+            trDetalle.id = `detalle-${index}`;
+            
+            let htmlDetalle = `
+                <td colspan="5">
+                    <div class="contenedor-subtabla">
+                        <table class="tabla-interna">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Ingreso Neto Real</th>
+                                    <th>Ganancia Bruta</th>
+                                    <th>Margen</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+            
+            m.ventasIndividuales.forEach(venta => {
+                // Formateamos la fecha a DD/MM/YYYY
+                const fechaFormateada = venta.fecha.split('-').reverse().join('/');
+                htmlDetalle += `
+                                <tr>
+                                    <td>${fechaFormateada}</td>
+                                    <td>${formatoMoneda.format(venta.ingreso)}</td>
+                                    <td>${formatoMoneda.format(venta.ganancia)}</td>
+                                    <td><strong>${venta.margen.toFixed(2)}%</strong></td>
+                                </tr>
+                `;
+            });
+            
+            htmlDetalle += `
+                            </tbody>
+                        </table>
+                    </div>
+                </td>
+            `;
+            trDetalle.innerHTML = htmlDetalle;
+            tbody.appendChild(trDetalle);
+            
+            // Le damos vida al click para abrir y cerrar
+            tr.addEventListener('click', () => {
+                trDetalle.classList.toggle('oculta');
+                document.getElementById(`icono-${index}`).classList.toggle('rotado');
+            });
+        }
     });
     
-    actualizarRecomendador(desglose, brecha);
+    actualizarRecomendador(desglose, totales);
 }
 
-function actualizarRecomendador(desglose, brecha) {
+function actualizarRecomendador(desglose, totales) {
     const contenedor = document.getElementById('contenedor-recomendaciones');
     contenedor.innerHTML = '';
     
-    if (brecha <= 0 || desglose.length === 0) {
-        contenedor.innerHTML = '<p style="color: var(--color-exito); font-weight:bold;">¡No hay brecha! Excelente trabajo en el mes.</p>';
+    const obj = State.objetivoMargenMes / 100;
+    const margenActual = totales.margenPct / 100;
+
+    if (margenActual >= obj || desglose.length === 0) {
+        contenedor.innerHTML = '<p style="color: var(--color-exito); font-weight:bold;">¡Objetivo porcentual superado! El mix actual es altamente rentable.</p>';
         return;
     }
+
+    // Filtramos los modelos que realmente tiran el promedio para arriba (Modelos Salvadores)
+    const modelosSalvadores = desglose.filter(m => (m.margenPct / 100) > obj);
+
+    if (modelosSalvadores.length === 0) {
+        contenedor.innerHTML = `<p style="color: var(--color-alerta); font-weight:bold;">No hay ningún modelo histórico cuyo margen supere el ${State.objetivoMargenMes}%. Se requiere revisar la política de bonificaciones.</p>`;
+        return;
+    }
+
+    // Matemática: Calculamos cuántas unidades exactas se necesitan del mix de modelos rentables
+    // para compensar el peso de las ventas de bajo margen.
+    let sumUnidades = 0;
+    modelosSalvadores.forEach(m => sumUnidades += m.unidades);
+
+    let sigmaGanancia = 0;
+    let sigmaIngreso = 0;
     
-    desglose.forEach(m => {
-        const brechaAsignada = brecha * (m.mixPct / 100);
-        const unidadesSugeridas = Math.ceil(brechaAsignada / m.gananciaPromedioUnidad);
+    modelosSalvadores.forEach(m => {
+        const peso = m.unidades / sumUnidades;
+        const gananciaPromedioUnidad = m.gananciaTotal / m.unidades;
+        const ingresoPromedioUnidad = m.ingresoTotal / m.unidades;
+        
+        sigmaGanancia += peso * gananciaPromedioUnidad;
+        sigmaIngreso += peso * ingresoPromedioUnidad;
+    });
+
+    // Fórmula: K = (Objetivo * IngresoActual - GananciaActual) / (PromGananciaSalvadora - Objetivo * PromIngresoSalvador)
+    const faltaGanancia = (obj * totales.ingresoTotal) - totales.gananciaTotal;
+    const poderSalvador = sigmaGanancia - (obj * sigmaIngreso);
+    
+    const unidadesGlobalesFaltantes = faltaGanancia / poderSalvador;
+
+    modelosSalvadores.forEach(m => {
+        const peso = m.unidades / sumUnidades;
+        const unidadesSugeridas = Math.ceil(unidadesGlobalesFaltantes * peso);
         
         if (unidadesSugeridas > 0) {
             const card = document.createElement('div');
             card.className = 'card-mix';
-            // Versión detallada con rentabilidad promedio
             card.innerHTML = `
                 <div class="mix-info">
                     <span class="modelo-nombre">${m.nombre}</span>
-                    <span class="modelo-detalle">Aporta ${formatoMoneda.format(m.gananciaPromedioUnidad)} (Margen: ${m.margenPct.toFixed(1)}%) c/u</span>
+                    <span class="modelo-detalle">Margen histórico: ${m.margenPct.toFixed(2)}%</span>
                 </div>
-                <span class="modelo-cantidad">${unidadesSugeridas} unid.</span>
+                <span class="modelo-cantidad">+ ${unidadesSugeridas} unid.</span>
             `;
             contenedor.appendChild(card);
         }
@@ -209,7 +341,7 @@ function actualizarRecomendador(desglose, brecha) {
 }
 
 /* ==========================================
-   5. LÓGICA DEL SIMULADOR A PANTALLA COMPLETA
+   6. SIMULADOR A PANTALLA COMPLETA
    ========================================== */
 function abrirSimulador() {
     document.getElementById('pantalla-dashboard').classList.add('oculta');
@@ -218,25 +350,21 @@ function abrirSimulador() {
     
     const selectModelo = document.getElementById('sim-modelo');
     const selectVersion = document.getElementById('sim-version');
-    
     selectModelo.innerHTML = '<option value="" disabled selected>Seleccione modelo...</option>';
     selectVersion.innerHTML = '<option value="" disabled selected>Seleccione modelo primero...</option>';
     selectVersion.disabled = true;
     
     const vehiculosMarca = State.vehiculosDb.filter(v => v.marca.toUpperCase() === State.marcaActual.toUpperCase());
-    
-    // Obtener modelos únicos para el primer selector
     const modelosUnicos = [...new Set(vehiculosMarca.map(v => v.modelo))];
     modelosUnicos.sort().forEach(mod => {
         const option = document.createElement('option');
-        option.value = mod;
-        option.innerText = mod;
+        option.value = mod; option.innerText = mod;
         selectModelo.appendChild(option);
     });
     
     document.getElementById('sim-cantidad').value = 1;
-    document.getElementById('sim-precio-lista').value = '';
-    document.getElementById('sim-facturado').value = '';
+    const inputsMoneda = ['sim-precio-lista', 'sim-facturado', 'sim-mc', 'sim-costo', 'sim-incentivo', 'sim-bono', 'sim-otros-ingresos', 'sim-otros-costos'];
+    inputsMoneda.forEach(id => document.getElementById(id).value = '');
     
     calcularImpactoEnVivo();
 }
@@ -246,31 +374,27 @@ function autocompletarValoresSimulador() {
     const vehiculo = State.vehiculosDb.find(v => String(v.id) === String(idVehiculo));
     
     if (vehiculo) {
-        // En el input mostramos SIEMPRE el precio inflado con IVA (para mantener el UX)
-        // VW (que venía neto de fábrica) se infla acá, y Ford (que se limpió en el fetch) vuelve a inflarse.
-        // Así, la función recalcularFacturado() hace la matemática perfecta para ambas al leer el dropdown de IVA.
         const precioConIva = vehiculo.precioLista * (1 + (vehiculo.iva / 100));
         
-        document.getElementById('sim-precio-lista').value = Math.round(precioConIva);
+        setInputMoneda('sim-precio-lista', precioConIva);
         document.getElementById('sim-iva').value = vehiculo.iva; 
-        document.getElementById('sim-mc').value = vehiculo.mc || 0;
-        document.getElementById('sim-costo').value = Math.round(vehiculo.costoEstimado); 
-        document.getElementById('sim-incentivo').value = Math.round(vehiculo.incentivo) || 0;
-        document.getElementById('sim-bono').value = vehiculo.bono || 0;
-        document.getElementById('sim-otros-ingresos').value = 0;
-        document.getElementById('sim-otros-costos').value = 0;
+        setInputMoneda('sim-mc', vehiculo.mc);
+        setInputMoneda('sim-costo', vehiculo.costoEstimado);
+        setInputMoneda('sim-incentivo', vehiculo.incentivo);
+        setInputMoneda('sim-bono', vehiculo.bono);
+        setInputMoneda('sim-otros-ingresos', 0);
+        setInputMoneda('sim-otros-costos', 0);
         
         recalcularFacturado(); 
     }
 }
 
 function recalcularFacturado() {
-    const precioLista = Number(document.getElementById('sim-precio-lista').value) || 0;
+    const precioLista = deMonedaANumero(document.getElementById('sim-precio-lista').value);
     const iva = Number(document.getElementById('sim-iva').value) || 21;
     
-    // El sistema siempre deduce el IVA para saber la base real del cálculo.
     const facturado = precioLista / (1 + (iva / 100));
-    document.getElementById('sim-facturado').value = Math.round(facturado);
+    setInputMoneda('sim-facturado', facturado);
     
     calcularImpactoEnVivo();
 }
@@ -278,14 +402,14 @@ function recalcularFacturado() {
 function calcularImpactoEnVivo() {
     const cantidad = Number(document.getElementById('sim-cantidad').value) || 1;
     
-    const facturadoU = Number(document.getElementById('sim-facturado').value) || 0;
-    const mcU = Number(document.getElementById('sim-mc').value) || 0;
-    const otrosIngresosU = Number(document.getElementById('sim-otros-ingresos').value) || 0;
+    const facturadoU = deMonedaANumero(document.getElementById('sim-facturado').value);
+    const mcU = deMonedaANumero(document.getElementById('sim-mc').value);
+    const otrosIngresosU = deMonedaANumero(document.getElementById('sim-otros-ingresos').value);
     
-    const costoU = Number(document.getElementById('sim-costo').value) || 0;
-    const incentivoU = Number(document.getElementById('sim-incentivo').value) || 0;
-    const bonoU = Number(document.getElementById('sim-bono').value) || 0;
-    const otrosCostosU = Number(document.getElementById('sim-otros-costos').value) || 0;
+    const costoU = deMonedaANumero(document.getElementById('sim-costo').value);
+    const incentivoU = deMonedaANumero(document.getElementById('sim-incentivo').value);
+    const bonoU = deMonedaANumero(document.getElementById('sim-bono').value);
+    const otrosCostosU = deMonedaANumero(document.getElementById('sim-otros-costos').value);
 
     const ingresoBaseOp = (facturadoU + mcU) * cantidad;
     const beneficiosExtraOp = (incentivoU + bonoU + otrosIngresosU) * cantidad;
@@ -320,19 +444,13 @@ function calcularImpactoEnVivo() {
     
     if (impacto > 0) {
         elImpacto.innerText = `Sube el margen en +${impacto.toFixed(2)} pts`;
-        elImpacto.style.color = 'var(--color-exito)';
-        cajaImpacto.style.backgroundColor = '#f0fdf4';
-        cajaImpacto.style.borderColor = '#bbf7d0';
+        elImpacto.style.color = 'var(--color-exito)'; cajaImpacto.style.backgroundColor = '#f0fdf4'; cajaImpacto.style.borderColor = '#bbf7d0';
     } else if (impacto < 0) {
         elImpacto.innerText = `Baja el margen en ${impacto.toFixed(2)} pts`;
-        elImpacto.style.color = 'var(--color-alerta)';
-        cajaImpacto.style.backgroundColor = '#fef2f2';
-        cajaImpacto.style.borderColor = '#fecaca';
+        elImpacto.style.color = 'var(--color-alerta)'; cajaImpacto.style.backgroundColor = '#fef2f2'; cajaImpacto.style.borderColor = '#fecaca';
     } else {
         elImpacto.innerText = `Sin impacto (0.00 pts)`;
-        elImpacto.style.color = 'var(--color-primario)';
-        cajaImpacto.style.backgroundColor = '#f8fafc';
-        cajaImpacto.style.borderColor = 'var(--color-borde)';
+        elImpacto.style.color = 'var(--color-primario)'; cajaImpacto.style.backgroundColor = '#f8fafc'; cajaImpacto.style.borderColor = 'var(--color-borde)';
     }
 
     const obj = State.objetivoMargenMes / 100;
@@ -351,15 +469,14 @@ function calcularImpactoEnVivo() {
 }
 
 /* ==========================================
-   6. LISTENERS
+   7. LISTENERS
    ========================================== */
 function inicializarEventos() {
     const selectInicio = document.getElementById('selector-marca-inicio');
     const btnIngresar = document.getElementById('btn-ingresar');
     
     selectInicio.addEventListener('change', (e) => {
-        State.marcaActual = e.target.value;
-        btnIngresar.disabled = false;
+        State.marcaActual = e.target.value; btnIngresar.disabled = false;
     });
 
     btnIngresar.addEventListener('click', () => {
@@ -385,7 +502,6 @@ function inicializarEventos() {
         document.getElementById('pantalla-dashboard').classList.remove('oculta');
     });
 
-    // Eventos del Simulador (Dos pasos)
     document.getElementById('sim-modelo').addEventListener('change', (e) => {
         const modeloSeleccionado = e.target.value;
         const selectVersion = document.getElementById('sim-version');
@@ -393,32 +509,34 @@ function inicializarEventos() {
         selectVersion.innerHTML = '<option value="" disabled selected>Seleccione versión...</option>';
         selectVersion.disabled = false;
         
-        const versiones = State.vehiculosDb.filter(v => 
-            v.marca.toUpperCase() === State.marcaActual.toUpperCase() && 
-            v.modelo === modeloSeleccionado
-        );
-        
+        const versiones = State.vehiculosDb.filter(v => v.marca.toUpperCase() === State.marcaActual.toUpperCase() && v.modelo === modeloSeleccionado);
         versiones.forEach(v => {
             const option = document.createElement('option');
-            option.value = v.id;
-            option.innerText = v.version;
+            option.value = v.id; option.innerText = v.version;
             selectVersion.appendChild(option);
         });
     });
 
     document.getElementById('sim-version').addEventListener('change', autocompletarValoresSimulador);
-    
-    document.getElementById('sim-precio-lista').addEventListener('input', recalcularFacturado);
     document.getElementById('sim-iva').addEventListener('change', recalcularFacturado);
     
-    const inputsDirectos = ['sim-cantidad', 'sim-facturado', 'sim-mc', 'sim-costo', 'sim-incentivo', 'sim-bono', 'sim-otros-ingresos', 'sim-otros-costos'];
-    inputsDirectos.forEach(id => {
-        document.getElementById(id).addEventListener('input', calcularImpactoEnVivo);
+    const inputsMoneda = ['sim-precio-lista', 'sim-facturado', 'sim-mc', 'sim-costo', 'sim-incentivo', 'sim-bono', 'sim-otros-ingresos', 'sim-otros-costos'];
+    inputsMoneda.forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', (e) => {
+            formatearInputMoneda(e); 
+            if (id === 'sim-precio-lista') {
+                recalcularFacturado();
+            } else {
+                calcularImpactoEnVivo();
+            }
+        });
     });
+    
+    document.getElementById('sim-cantidad').addEventListener('input', calcularImpactoEnVivo);
 }
 
 async function iniciarApp() {
-    State.ventas = mockVentas; 
     await cargarBaseDeDatos(); 
     inicializarEventos();
 }

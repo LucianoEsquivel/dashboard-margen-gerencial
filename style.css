@@ -97,3 +97,53 @@ body { background-color: var(--color-fondo); color: var(--color-primario); line-
 
 .mix-info { display: flex; flex-direction: column; }
 .modelo-detalle { font-size: 0.8rem; color: #64748b; font-weight: normal; }
+
+
+/* --- NUEVOS ESTILOS PARA TABLA DESPLEGABLE --- */
+.fila-modelo {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.fila-modelo:hover {
+    background-color: #f1f5f9;
+}
+.icono-desplegar {
+    display: inline-block;
+    width: 25px;
+    font-size: 0.8rem;
+    color: var(--color-acento);
+    transition: transform 0.2s ease;
+}
+.icono-desplegar.rotado {
+    transform: rotate(90deg);
+}
+.fila-detalle td {
+    padding: 0 !important; 
+    border-bottom: 2px solid var(--color-acento) !important;
+}
+.contenedor-subtabla {
+    background-color: #f8fafc;
+    padding: 15px 15px 15px 40px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.03);
+}
+.tabla-interna {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.tabla-interna th {
+    background-color: transparent;
+    color: var(--color-secundario);
+    border-bottom: 1px solid #cbd5e1;
+    padding: 8px;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+.tabla-interna td {
+    padding: 8px;
+    border-bottom: 1px dashed #e2e8f0;
+    color: #475569;
+}
+.tabla-interna tr:last-child td {
+    border-bottom: none;
+}

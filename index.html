@@ -7,10 +7,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-    <!-- ==========================================
-         PANTALLA 1: SELECCIÓN DE MARCA
-         ========================================== -->
+    <!-- PANTALLA 1: SELECCIÓN DE MARCA -->
     <div id="pantalla-seleccion" class="pantalla activa">
         <div class="contenedor-centrado">
             <h1>Bienvenido</h1>
@@ -27,12 +24,8 @@
         </div>
     </div>
 
-
-    <!-- ==========================================
-         PANTALLA 2: DASHBOARD PRINCIPAL
-         ========================================== -->
+    <!-- PANTALLA 2: DASHBOARD PRINCIPAL -->
     <div id="pantalla-dashboard" class="pantalla oculta">
-        
         <header class="header-dashboard">
             <div class="header-izq">
                 <h2 id="titulo-marca-actual">Marca</h2>
@@ -41,10 +34,9 @@
                     <option value="Ford">Ford</option>
                 </select>
             </div>
-            
             <div class="header-der">
                 <input type="month" id="selector-mes" class="input-fecha">
-                <button id="btn-abrir-simulador" class="btn-accion">🧮 Abrir Simulador</button>
+                <button id="btn-abrir-simulador" class="btn-accion">▶ Abrir Simulador</button>
             </div>
         </header>
 
@@ -58,20 +50,21 @@
                 <div class="card-kpi">
                     <h3>Ganancia Acumulada</h3>
                     <p class="valor-grande" id="kpi-ganancia-acumulada">$ 0</p>
-                    <p class="subtexto">Objetivo: <span id="kpi-ganancia-objetivo">$ 0</span></p>
+                    <p class="subtexto">Beneficio neto total del mes</p>
                 </div>
             </section>
 
             <section class="seccion-recomendacion">
                 <div class="cabecera-seccion">
                     <h3>🎯 Mix Sugerido de Ventas</h3>
-                    <p>Unidades recomendadas para cubrir la brecha respetando la rotación histórica.</p>
+                    <p>Unidades requeridas para alcanzar el objetivo de margen porcentual.</p>
                 </div>
                 <div class="contenedor-mix" id="contenedor-recomendaciones"></div>
             </section>
 
             <section class="seccion-desglose">
                 <h3>📊 Rendimiento por Modelo</h3>
+                <p style="font-size: 0.9em; color: var(--color-secundario); margin-bottom: 10px;"><em>💡 Haz clic en los modelos con más de 1 venta para ver el detalle de operaciones individuales.</em></p>
                 <div class="tabla-responsive">
                     <table id="tabla-familias" class="tabla-ejecutiva">
                         <thead>
@@ -90,11 +83,8 @@
         </main>
     </div>
 
-    <!-- ==========================================
-         PANTALLA 3: SIMULADOR DE IMPACTO (FULL SCREEN)
-         ========================================== -->
+    <!-- PANTALLA 3: SIMULADOR DE IMPACTO -->
     <div id="pantalla-simulador" class="pantalla oculta">
-        
         <header class="header-dashboard header-simulador">
             <div class="header-izq">
                 <h2>Simulador de Operaciones</h2>
@@ -137,11 +127,11 @@
 
                 <hr class="separador">
                 <h4>Detalle de Ingresos</h4>
-
+                
                 <div class="dos-columnas-internas">
                     <div class="grupo-input">
                         <label for="sim-precio-lista">Precio de Lista (Con IVA $):</label>
-                        <input type="number" id="sim-precio-lista" placeholder="0">
+                        <input type="text" inputmode="numeric" id="sim-precio-lista" placeholder="$ 0">
                     </div>
                     <div class="grupo-input">
                         <label for="sim-iva">Tasa de IVA (%):</label>
@@ -154,18 +144,18 @@
 
                 <div class="grupo-input caja-destacada">
                     <label for="sim-facturado">Valor Facturado Base (Precio sin IVA $):</label>
-                    <input type="number" id="sim-facturado" placeholder="0">
+                    <input type="text" inputmode="numeric" id="sim-facturado" placeholder="$ 0">
                     <small>✓ Calculado deduciendo el IVA. Puede editarlo si hace descuentos.</small>
                 </div>
 
                 <div class="dos-columnas-internas">
                     <div class="grupo-input">
                         <label for="sim-mc">MC :</label>
-                        <input type="number" id="sim-mc" placeholder="0">
+                        <input type="text" inputmode="numeric" id="sim-mc" placeholder="$ 0">
                     </div>
                     <div class="grupo-input">
                         <label for="sim-otros-ingresos">Otros Ingresos ($):</label>
-                        <input type="number" id="sim-otros-ingresos" placeholder="0">
+                        <input type="text" inputmode="numeric" id="sim-otros-ingresos" placeholder="$ 0">
                     </div>
                 </div>
 
@@ -174,23 +164,23 @@
 
                 <div class="grupo-input">
                     <label for="sim-costo">Costo de la Unidad s/IVA ($):</label>
-                    <input type="number" id="sim-costo" placeholder="0">
+                    <input type="text" inputmode="numeric" id="sim-costo" placeholder="$ 0">
                 </div>
 
                 <div class="dos-columnas-internas">
                     <div class="grupo-input">
                         <label for="sim-incentivo">Incentivo Fábrica ($):</label>
-                        <input type="number" id="sim-incentivo" placeholder="0">
+                        <input type="text" inputmode="numeric" id="sim-incentivo" placeholder="$ 0">
                     </div>
                     <div class="grupo-input">
                         <label for="sim-bono">Bono Patentamiento ($):</label>
-                        <input type="number" id="sim-bono" placeholder="0">
+                        <input type="text" inputmode="numeric" id="sim-bono" placeholder="$ 0">
                     </div>
                 </div>
 
                 <div class="grupo-input">
                     <label for="sim-otros-costos">Otros Costos ($):</label>
-                    <input type="number" id="sim-otros-costos" placeholder="0">
+                    <input type="text" inputmode="numeric" id="sim-otros-costos" placeholder="$ 0">
                 </div>
             </div>
 
@@ -233,7 +223,6 @@
                     </div>
                 </div>
 
-                <!-- EL ASISTENTE EXTRAÍDO DEL EXCEL -->
                 <div class="res-card estado-sugerido">
                     <h4>Asistente de Cierre</h4>
                     <p class="subtexto-card">Para sostener el objetivo del mes (<span id="obj-meta-display">8.00%</span>), esta operación requiere al menos:</p>
